@@ -4,15 +4,87 @@ const User = require('../models/User');
 // @desc    Get all farms
 // @route   GET /api/farms
 // @access  Public
+// @desc    Get all farms with filtering, search, and sorting
+// @route   GET /api/farms
+// @access  Public
 exports.getAllFarms = async (req, res) => {
   try {
-    const farms = await Farm.find({ isActive: true })
-      .populate('owner', 'name email phone')
-      .sort('-createdAt');
+    // Copy req.query
+    const reqQuery = { ...req.query };
+
+    // Fields to exclude from filtering
+    const removeFields = ['search', 'sort', 'page', 'limit'];
+    removeFields.forEach((param) => delete reqQuery[param]);
+
+    // Start with base query - only active farms
+    let query = { isActive: true };
+
+    // Search functionality
+    if (req.query.search) {
+      query.$or = [
+        { name: { $regex: req.query.search, $options: 'i' } },
+        { description: { $regex: req.query.search, $options: 'i' } },
+        { 'location.city': { $regex: req.query.search, $options: 'i' } },
+        { 'location.county': { $regex: req.query.search, $options: 'i' } },
+      ];
+    }
+
+    // Filter by city
+    if (req.query.city) {
+      query['location.city'] = { $regex: req.query.city, $options: 'i' };
+    }
+
+    // Filter by county
+    if (req.query.county) {
+      query['location.county'] = { $regex: req.query.county, $options: 'i' };
+    }
+
+    // Execute query
+    let result = Farm.find(query).populate('owner', 'name email phone');
+
+    // Sort
+    if (req.query.sort) {
+      const sortBy = req.query.sort.split(',').join(' ');
+      result = result.sort(sortBy);
+    } else {
+      // Default sort by newest first
+      result = result.sort('-createdAt');
+    }
+
+    // Pagination
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const startIndex = (page - 1) * limit;
+    const endIndex = page * limit;
+    const total = await Farm.countDocuments(query);
+
+    result = result.skip(startIndex).limit(limit);
+
+    // Execute query
+    const farms = await result;
+
+    // Pagination result
+    const pagination = {};
+
+    if (endIndex < total) {
+      pagination.next = {
+        page: page + 1,
+        limit,
+      };
+    }
+
+    if (startIndex > 0) {
+      pagination.prev = {
+        page: page - 1,
+        limit,
+      };
+    }
 
     res.status(200).json({
       success: true,
       count: farms.length,
+      total,
+      pagination,
       farms,
     });
   } catch (error) {
