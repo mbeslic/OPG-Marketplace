@@ -5,9 +5,14 @@ const {
   register, 
   login, 
   getMe, 
-  updateProfile 
+  updateProfile,
+  updatePassword,
+  getAllUsers,
+  getUserById,
+  updateUserRole,
+  deleteUser
 } = require('../controllers/authController');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
 // Validation rules
 const registerValidation = [
@@ -29,5 +34,12 @@ router.post('/login', login);
 // Protected routes (require authentication)
 router.get('/me', protect, getMe);
 router.put('/updateprofile', protect, updateProfile);
+router.put('/updatepassword', protect, updatePassword);
+
+// Admin only routes
+router.get('/users', protect, authorize('admin'), getAllUsers);
+router.get('/users/:id', protect, authorize('admin'), getUserById);
+router.put('/users/:id/role', protect, authorize('admin'), updateUserRole);
+router.delete('/users/:id', protect, authorize('admin'), deleteUser);
 
 module.exports = router;
