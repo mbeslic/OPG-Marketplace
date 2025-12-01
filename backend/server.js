@@ -24,6 +24,7 @@ app.get('/', (req, res) => {
 
 // Mount routes
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/farms', require('./routes/farmRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 5000;
