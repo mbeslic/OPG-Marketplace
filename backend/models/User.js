@@ -56,7 +56,4 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Create index on email for faster lookups
-userSchema.index({ email: 1 });
-
 module.exports = mongoose.model('User', userSchema);

@@ -1,13 +1,13 @@
 const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
-const connectDB = require('./config/db'); // Add this
+const connectDB = require('./config/db');
 
 // Load environment variables
 dotenv.config();
 
 // Connect to database
-connectDB(); // Add this
+connectDB();
 
 // Initialize express app
 const app = express();
@@ -17,15 +17,13 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Basic test route
+// Routes
 app.get('/', (req, res) => {
   res.json({ message: 'Welcome to OPG Marketplace API' });
 });
 
-// Test route
-app.get('/api/test', (req, res) => {
-  res.json({ message: 'API is working!' });
-});
+// Mount routes
+app.use('/api/auth', require('./routes/authRoutes'));
 
 // Start server
 const PORT = process.env.PORT || 5000;
