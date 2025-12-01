@@ -1,7 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
-const { register, login } = require('../controllers/authController');
+const { 
+  register, 
+  login, 
+  getMe, 
+  updateProfile 
+} = require('../controllers/authController');
+const { protect } = require('../middleware/auth');
 
 // Validation rules
 const registerValidation = [
@@ -16,8 +22,12 @@ const registerValidation = [
     .withMessage('Invalid role'),
 ];
 
-// Routes
+// Public routes
 router.post('/register', registerValidation, register);
 router.post('/login', login);
+
+// Protected routes (require authentication)
+router.get('/me', protect, getMe);
+router.put('/updateprofile', protect, updateProfile);
 
 module.exports = router;
