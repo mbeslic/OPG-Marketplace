@@ -78,6 +78,14 @@ farmSchema.virtual('products', {
   justOne: false,
 });
 
+// Virtual for counting products
+farmSchema.virtual('productCount', {
+  ref: 'Product',
+  localField: '_id',
+  foreignField: 'farm',
+  count: true,
+});
+
 // Create indexes
 farmSchema.index({ owner: 1 });
 farmSchema.index({ 'location.city': 1 });

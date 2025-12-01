@@ -133,7 +133,20 @@ exports.createFarm = async (req, res) => {
       certifications,
     } = req.body;
 
-    // Check if user already has a farm (optional - remove if farmers can have multiple farms)
+    // Validation
+    if (!name || !description || !location || !contact) {
+      return res.status(400).json({ 
+        message: 'Please provide name, description, location, and contact information' 
+      });
+    }
+
+    if (!location.address || !location.city || !contact.phone) {
+      return res.status(400).json({ 
+        message: 'Please provide complete location (address, city) and contact phone' 
+      });
+    }
+
+    // Check if user already has a farm
     const existingFarm = await Farm.findOne({ owner: req.user.id });
     if (existingFarm) {
       return res.status(400).json({ 
@@ -158,6 +171,10 @@ exports.createFarm = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(err => err.message);
+      return res.status(400).json({ message: messages.join(', ') });
+    }
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -258,6 +275,106 @@ exports.getMyFarms = async (req, res) => {
     res.status(200).json({
       success: true,
       count: farms.length,
+      farms,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Get farm statistics
+// @route   GET /api/farms/:id/stats
+// @access  Public
+exports.getFarmStats = async (req, res) => {
+  try {
+    const farm = await Farm.findById(req.params.id);
+
+    if (!farm) {
+      return res.status(404).json({ message: 'Farm not found' });
+    }
+
+    // Get product count (we'll implement products in Day 5)
+    const Product = require('../models/Product');
+    const productCount = await Product.countDocuments({ 
+      farm: req.params.id,
+      isActive: true 
+    });
+
+    // Get categories available (we'll implement this after products exist)
+    const categories = await Product.distinct('category', { 
+      farm: req.params.id,
+      isActive: true 
+    });
+
+    // Calculate average rating (placeholder for future review system)
+    const avgRating = 0; // Will implement in reviews phase
+
+    const stats = {
+      farmId: farm._id,
+      farmName: farm.name,
+      productCount,
+      categoriesCount: categories.length,
+      categories,
+      averageRating: avgRating,
+      memberSince: farm.createdAt,
+      lastUpdated: farm.updatedAt,
+    };
+
+    res.status(200).json({
+      success: true,
+      stats,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Toggle farm active status
+// @route   PUT /api/farms/:id/toggle-active
+// @access  Private (Admin only)
+exports.toggleFarmActive = async (req, res) => {
+  try {
+    const farm = await Farm.findById(req.params.id);
+
+    if (!farm) {
+      return res.status(404).json({ message: 'Farm not found' });
+    }
+
+    // Toggle the active status
+    farm.isActive = !farm.isActive;
+    await farm.save();
+
+    res.status(200).json({
+      success: true,
+      message: `Farm ${farm.isActive ? 'activated' : 'deactivated'} successfully`,
+      farm,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// @desc    Get all farms (including inactive) - Admin only
+// @route   GET /api/farms/admin/all
+// @access  Private (Admin only)
+exports.getAllFarmsAdmin = async (req, res) => {
+  try {
+    const farms = await Farm.find()
+      .populate('owner', 'name email phone')
+      .sort('-createdAt');
+
+    // Separate active and inactive
+    const activeFarms = farms.filter(f => f.isActive);
+    const inactiveFarms = farms.filter(f => !f.isActive);
+
+    res.status(200).json({
+      success: true,
+      total: farms.length,
+      active: activeFarms.length,
+      inactive: inactiveFarms.length,
       farms,
     });
   } catch (error) {
