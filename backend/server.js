@@ -25,6 +25,7 @@ app.get('/', (req, res) => {
 // Mount routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/farms', require('./routes/farmRoutes'));
+app.use('/api/products', require('./routes/productRoutes')); // Add this line
 
 // Handle 404 routes
 app.use((req, res) => {
