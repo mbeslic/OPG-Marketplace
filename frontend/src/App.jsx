@@ -6,6 +6,7 @@ import Home from './pages/Home';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Farms from './pages/farms/Farms';
+import FarmDetail from './pages/farms/FarmDetail'; // Add this
 import MyFarm from './pages/farms/MyFarm';
 import Products from './pages/products/Products';
 import AddProduct from './pages/products/AddProduct';
@@ -22,6 +23,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/farms" element={<Farms />} />
+            <Route path="/farms/:id" element={<FarmDetail />} /> {/* Add this */}
             <Route path="/products" element={<Products />} />
 
             {/* Protected Routes - Farmer Only */}
