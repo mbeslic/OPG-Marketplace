@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import api from '../../utils/api';
 import FarmCard from '../../components/farms/FarmCard';
 import SearchBar from '../../components/common/SearchBar';
@@ -6,6 +7,7 @@ import Spinner from '../../components/common/Spinner';
 import Alert from '../../components/common/Alert';
 
 function Farms() {
+  const { t } = useTranslation();
   const [farms, setFarms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -38,7 +40,7 @@ function Farms() {
       const res = await api.get(`/api/farms?${params.toString()}`);
       setFarms(res.data.farms);
     } catch (err) {
-      setError('Failed to load farms. Please try again later.');
+      setError(t('farms.loadError'));
       console.error('Error fetching farms:', err);
     } finally {
       setLoading(false);
@@ -65,9 +67,9 @@ function Farms() {
   return (
     <div>
       <div style={styles.header}>
-        <h1 style={styles.title}>Croatian Family Farms</h1>
+        <h1 style={styles.title}>{t('farms.title')}</h1>
         <p style={styles.subtitle}>
-          Discover authentic OPGs producing fresh, local products
+          {t('farms.subtitle')}
         </p>
       </div>
 
@@ -77,7 +79,7 @@ function Farms() {
       <div style={styles.filterSection}>
         <SearchBar
           onSearch={handleSearch}
-          placeholder="Search farms by name, description, or location..."
+          placeholder={t('farms.searchPlaceholder')}
         />
 
         <div style={styles.filters}>
@@ -86,7 +88,7 @@ function Farms() {
             onChange={(e) => setSelectedCity(e.target.value)}
             style={styles.select}
           >
-            <option value="">All Cities</option>
+            <option value="">{t('farms.allCities')}</option>
             {cities.map(city => (
               <option key={city} value={city}>{city}</option>
             ))}
@@ -97,7 +99,7 @@ function Farms() {
             onChange={(e) => setSelectedCounty(e.target.value)}
             style={styles.select}
           >
-            <option value="">All Counties</option>
+            <option value="">{t('farms.allCounties')}</option>
             {counties.map(county => (
               <option key={county} value={county}>{county}</option>
             ))}
@@ -108,15 +110,15 @@ function Farms() {
             onChange={(e) => setSortBy(e.target.value)}
             style={styles.select}
           >
-            <option value="-createdAt">Newest First</option>
-            <option value="createdAt">Oldest First</option>
-            <option value="name">Name (A-Z)</option>
-            <option value="-name">Name (Z-A)</option>
+            <option value="-createdAt">{t('farms.sortNewest')}</option>
+            <option value="createdAt">{t('farms.sortOldest')}</option>
+            <option value="name">{t('farms.sortNameAZ')}</option>
+            <option value="-name">{t('farms.sortNameZA')}</option>
           </select>
 
           {hasActiveFilters && (
             <button onClick={handleClearFilters} style={styles.clearButton}>
-              Clear Filters
+              {t('farms.clearFilters')}
             </button>
           )}
         </div>
@@ -127,19 +129,21 @@ function Farms() {
         <Spinner />
       ) : farms.length === 0 ? (
         <div style={styles.empty}>
-          <p style={styles.emptyText}>No farms found.</p>
+          <p style={styles.emptyText}>{t('farms.noFarmsFound')}</p>
           {hasActiveFilters ? (
-            <p style={styles.emptySubtext}>Try adjusting your filters</p>
+            <p style={styles.emptySubtext}>{t('farms.adjustFilters')}</p>
           ) : (
-            <p style={styles.emptySubtext}>Check back soon for new farms!</p>
+            <p style={styles.emptySubtext}>{t('farms.checkBackSoon')}</p>
           )}
         </div>
       ) : (
         <>
           <div style={styles.stats}>
             <p>
-              Showing {farms.length} farm{farms.length !== 1 ? 's' : ''}
-              {searchTerm && ` for "${searchTerm}"`}
+              {farms.length === 1
+                ? t('farms.showing', { count: farms.length })
+                : t('farms.showing_plural', { count: farms.length })}
+              {searchTerm && ` ${t('farms.for')} "${searchTerm}"`}
             </p>
           </div>
 

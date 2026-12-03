@@ -39,8 +39,11 @@ exports.getAllFarms = async (req, res) => {
       query['location.county'] = { $regex: req.query.county, $options: 'i' };
     }
 
-    // Execute query
-    let result = Farm.find(query).populate('owner', 'name email phone');
+    // Execute query with lean for better performance
+    let result = Farm.find(query)
+      .populate('owner', 'name email phone')
+      .select('name description location contact images certifications isActive createdAt owner')
+      .lean();
 
     // Sort
     if (req.query.sort) {
@@ -146,11 +149,11 @@ exports.createFarm = async (req, res) => {
       });
     }
 
-    // Check if user already has a farm
-    const existingFarm = await Farm.findOne({ owner: req.user.id });
+    // Check if user already has a farm - use lean and only check _id
+    const existingFarm = await Farm.findOne({ owner: req.user.id }).select('_id').lean();
     if (existingFarm) {
-      return res.status(400).json({ 
-        message: 'You already have a farm. Please edit your existing farm.' 
+      return res.status(400).json({
+        message: 'You already have a farm. Please edit your existing farm.'
       });
     }
 
@@ -249,10 +252,12 @@ exports.deleteFarm = async (req, res) => {
 // @access  Public
 exports.getFarmsByOwner = async (req, res) => {
   try {
-    const farms = await Farm.find({ 
-      owner: req.params.userId, 
-      isActive: true 
-    }).populate('owner', 'name email');
+    const farms = await Farm.find({
+      owner: req.params.userId,
+      isActive: true
+    })
+      .populate('owner', 'name email')
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -270,7 +275,7 @@ exports.getFarmsByOwner = async (req, res) => {
 // @access  Private (Farmer)
 exports.getMyFarms = async (req, res) => {
   try {
-    const farms = await Farm.find({ owner: req.user.id });
+    const farms = await Farm.find({ owner: req.user.id }).lean();
 
     res.status(200).json({
       success: true,

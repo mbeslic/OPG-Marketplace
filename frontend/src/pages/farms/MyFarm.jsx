@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../utils/api';
 import Spinner from '../../components/common/Spinner';
 import Alert from '../../components/common/Alert';
 
 function MyFarm() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [farm, setFarm] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -20,11 +22,12 @@ function MyFarm() {
     try {
       setLoading(true);
       const res = await api.get('/api/farms/my/farms');
-      if (res.data.farms && res.data.farms.length > 0) {
+
+      if (res.data.success && res.data.farms && res.data.farms.length > 0) {
         setFarm(res.data.farms[0]); // Get first farm
       }
     } catch (err) {
-      setError('Failed to load your farm.');
+      setError(t('myFarm.loadError'));
       console.error('Error fetching farm:', err);
     } finally {
       setLoading(false);
@@ -40,13 +43,13 @@ function MyFarm() {
     return (
       <div style={styles.container}>
         <div style={styles.noFarm}>
-          <h1 style={styles.title}>Welcome, {user.name}! 🌾</h1>
-          <p style={styles.subtitle}>You haven't created your farm yet.</p>
+          <h1 style={styles.title}>{t('myFarm.welcome', { name: user.name })} 🌾</h1>
+          <p style={styles.subtitle}>{t('myFarm.noFarmYet')}</p>
           <p style={styles.text}>
-            Create your farm profile to start selling your products on OPG Marketplace!
+            {t('myFarm.createFarmText')}
           </p>
           <Link to="/farms/create" style={styles.createButton}>
-            Create My Farm
+            {t('myFarm.createFarm')}
           </Link>
         </div>
       </div>
@@ -58,11 +61,11 @@ function MyFarm() {
     <div style={styles.container}>
       <div style={styles.header}>
         <div>
-          <h1 style={styles.title}>My Farm Dashboard</h1>
-          <p style={styles.subtitle}>Manage your farm and products</p>
+          <h1 style={styles.title}>{t('myFarm.dashboard')}</h1>
+          <p style={styles.subtitle}>{t('myFarm.manageSubtitle')}</p>
         </div>
         <Link to={`/farms/edit/${farm._id}`} style={styles.editButton}>
-          ✏️ Edit Farm
+          ✏️ {t('myFarm.editFarm')}
         </Link>
       </div>
 
@@ -80,7 +83,7 @@ function MyFarm() {
           </div>
           <div style={styles.status}>
             <span style={farm.isActive ? styles.activeStatus : styles.inactiveStatus}>
-              {farm.isActive ? '✓ Active' : '⊗ Inactive'}
+              {farm.isActive ? `✓ ${t('myFarm.active')}` : `⊗ ${t('myFarm.inactive')}`}
             </span>
           </div>
         </div>
@@ -89,23 +92,23 @@ function MyFarm() {
 
         <div style={styles.farmDetails}>
           <div style={styles.detailItem}>
-            <strong>📞 Phone:</strong> {farm.contact.phone}
+            <strong>📞 {t('myFarm.phone')}:</strong> {farm.contact.phone}
           </div>
           {farm.contact.email && (
             <div style={styles.detailItem}>
-              <strong>📧 Email:</strong> {farm.contact.email}
+              <strong>📧 {t('myFarm.email')}:</strong> {farm.contact.email}
             </div>
           )}
           {farm.contact.website && (
             <div style={styles.detailItem}>
-              <strong>🌐 Website:</strong> {farm.contact.website}
+              <strong>🌐 {t('myFarm.website')}:</strong> {farm.contact.website}
             </div>
           )}
         </div>
 
         <div style={styles.farmActions}>
           <Link to={`/farms/${farm._id}`} style={styles.viewButton}>
-            👁️ View Public Page
+            👁️ {t('myFarm.viewPublicPage')}
           </Link>
         </div>
       </div>
@@ -115,67 +118,56 @@ function MyFarm() {
         <div style={styles.statCard}>
           <div style={styles.statIcon}>📦</div>
           <div style={styles.statValue}>0</div>
-          <div style={styles.statLabel}>Total Products</div>
+          <div style={styles.statLabel}>{t('myFarm.totalProducts')}</div>
         </div>
 
         <div style={styles.statCard}>
           <div style={styles.statIcon}>✓</div>
           <div style={styles.statValue}>0</div>
-          <div style={styles.statLabel}>In Stock</div>
+          <div style={styles.statLabel}>{t('myFarm.inStock')}</div>
         </div>
 
         <div style={styles.statCard}>
           <div style={styles.statIcon}>⚠️</div>
           <div style={styles.statValue}>0</div>
-          <div style={styles.statLabel}>Low Stock</div>
+          <div style={styles.statLabel}>{t('myFarm.lowStock')}</div>
         </div>
 
         <div style={styles.statCard}>
           <div style={styles.statIcon}>🛒</div>
           <div style={styles.statValue}>0</div>
-          <div style={styles.statLabel}>Orders (Coming)</div>
+          <div style={styles.statLabel}>{t('myFarm.ordersComing')}</div>
         </div>
       </div>
 
       {/* Quick Actions */}
       <div style={styles.actionsSection}>
-        <h2 style={styles.sectionTitle}>Quick Actions</h2>
+        <h2 style={styles.sectionTitle}>{t('myFarm.quickActions')}</h2>
         <div style={styles.actionsGrid}>
           <Link to="/products/add" style={styles.actionCard}>
             <div style={styles.actionIcon}>➕</div>
-            <h3 style={styles.actionTitle}>Add Product</h3>
-            <p style={styles.actionText}>List a new product for sale</p>
+            <h3 style={styles.actionTitle}>{t('myFarm.addProduct')}</h3>
+            <p style={styles.actionText}>{t('myFarm.addProductDesc')}</p>
           </Link>
 
           <Link to="/my-products" style={styles.actionCard}>
             <div style={styles.actionIcon}>📋</div>
-            <h3 style={styles.actionTitle}>My Products</h3>
-            <p style={styles.actionText}>View and manage your products</p>
+            <h3 style={styles.actionTitle}>{t('myFarm.myProducts')}</h3>
+            <p style={styles.actionText}>{t('myFarm.myProductsDesc')}</p>
           </Link>
 
           <Link to={`/farms/edit/${farm._id}`} style={styles.actionCard}>
             <div style={styles.actionIcon}>⚙️</div>
-            <h3 style={styles.actionTitle}>Farm Settings</h3>
-            <p style={styles.actionText}>Update farm information</p>
+            <h3 style={styles.actionTitle}>{t('myFarm.farmSettings')}</h3>
+            <p style={styles.actionText}>{t('myFarm.farmSettingsDesc')}</p>
           </Link>
 
           <div style={{ ...styles.actionCard, opacity: 0.6, cursor: 'not-allowed' }}>
             <div style={styles.actionIcon}>📊</div>
-            <h3 style={styles.actionTitle}>Analytics</h3>
-            <p style={styles.actionText}>Coming soon</p>
+            <h3 style={styles.actionTitle}>{t('myFarm.analytics')}</h3>
+            <p style={styles.actionText}>{t('myFarm.analyticsDesc')}</p>
           </div>
         </div>
-      </div>
-
-      {/* Products Section */}
-      <div style={styles.productsSection}>
-        <div style={styles.sectionHeader}>
-          <h2 style={styles.sectionTitle}>My Products</h2>
-          <Link to="/products/add" style={styles.addProductButton}>
-            ➕ Add Product
-          </Link>
-        </div>
-        <p style={styles.comingSoon}>Product management coming soon...</p>
       </div>
     </div>
   );
@@ -366,32 +358,6 @@ const styles = {
   actionText: {
     color: '#666',
     fontSize: '0.95rem',
-  },
-  productsSection: {
-    backgroundColor: 'white',
-    padding: '2rem',
-    borderRadius: '12px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-  },
-  sectionHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '1.5rem',
-  },
-  addProductButton: {
-    backgroundColor: '#4caf50',
-    color: 'white',
-    padding: '0.75rem 1.5rem',
-    borderRadius: '8px',
-    textDecoration: 'none',
-    fontWeight: '600',
-  },
-  comingSoon: {
-    color: '#999',
-    fontStyle: 'italic',
-    textAlign: 'center',
-    padding: '2rem',
   },
 };
 

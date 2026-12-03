@@ -13,23 +13,24 @@ const {
   getAllFarmsAdmin,
 } = require('../controllers/farmController');
 const { protect, authorize } = require('../middleware/auth');
+const { cacheMiddleware, clearCacheMiddleware } = require('../middleware/cache');
 
-// Public routes
-router.get('/', getAllFarms);
-router.get('/:id', getFarmById);
-router.get('/:id/stats', getFarmStats);
-router.get('/owner/:userId', getFarmsByOwner);
+// Public routes with caching
+router.get('/', cacheMiddleware(300), getAllFarms); // Cache for 5 minutes
+router.get('/:id', cacheMiddleware(300), getFarmById); // Cache for 5 minutes
+router.get('/:id/stats', cacheMiddleware(300), getFarmStats); // Cache for 5 minutes
+router.get('/owner/:userId', cacheMiddleware(300), getFarmsByOwner); // Cache for 5 minutes
 
 // Protected routes (Farmer only)
-router.post('/', protect, authorize('farmer', 'admin'), createFarm);
+router.post('/', protect, authorize('farmer', 'admin'), clearCacheMiddleware(/\/api\/farms/), createFarm);
 router.get('/my/farms', protect, authorize('farmer', 'admin'), getMyFarms);
 
 // Protected routes (Owner or Admin)
-router.put('/:id', protect, updateFarm);
-router.delete('/:id', protect, deleteFarm);
+router.put('/:id', protect, clearCacheMiddleware(/\/api\/farms/), updateFarm);
+router.delete('/:id', protect, clearCacheMiddleware(/\/api\/farms/), deleteFarm);
 
 // Admin only routes
 router.get('/admin/all', protect, authorize('admin'), getAllFarmsAdmin);
-router.put('/:id/toggle-active', protect, authorize('admin'), toggleFarmActive);
+router.put('/:id/toggle-active', protect, authorize('admin'), clearCacheMiddleware(/\/api\/farms/), toggleFarmActive);
 
 module.exports = router;

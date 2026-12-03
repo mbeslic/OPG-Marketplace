@@ -1,58 +1,65 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import api from '../../utils/api';
 import ProductCard from '../../components/products/ProductCard';
 import SearchBar from '../../components/common/SearchBar';
-import Spinner from '../../components/common/Spinner';
+import AdvancedFilters from '../../components/common/AdvancedFilters';
+import { SkeletonGrid } from '../../components/common/SkeletonLoader';
+import EmptyState from '../../components/common/EmptyState';
 import Alert from '../../components/common/Alert';
 
 function Products() {
+  const { t } = useTranslation();
   const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [sortBy, setSortBy] = useState('-createdAt');
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
+  const [filters, setFilters] = useState({
+    category: '',
+    minPrice: '',
+    maxPrice: '',
+    location: '',
+    inStock: false,
+  });
+  const [sortBy, setSortBy] = useState('');
 
   useEffect(() => {
     fetchProducts();
-  }, [searchTerm, selectedCategory, minPrice, maxPrice, inStockOnly, sortBy]);
-
-  const fetchCategories = async () => {
-    try {
-      const res = await api.get('/api/products/categories/list');
-      setCategories(res.data.categories);
-    } catch (err) {
-      console.error('Error fetching categories:', err);
-    }
-  };
+  }, [searchTerm, filters, sortBy]);
 
   const fetchProducts = async () => {
     try {
       setLoading(true);
 
-      // Build query parameters
-      const params = new URLSearchParams();
-      if (searchTerm) params.append('search', searchTerm);
-      if (selectedCategory) params.append('category', selectedCategory);
-      if (minPrice) params.append('minPrice', minPrice);
-      if (maxPrice) params.append('maxPrice', maxPrice);
-      if (inStockOnly) params.append('inStock', 'true');
-      if (sortBy) params.append('sort', sortBy);
+      // Use new search API if there's a search term
+      if (searchTerm) {
+        const params = new URLSearchParams();
+        params.append('q', searchTerm);
+        if (filters.category) params.append('category', filters.category);
+        if (filters.minPrice) params.append('minPrice', filters.minPrice);
+        if (filters.maxPrice) params.append('maxPrice', filters.maxPrice);
+        if (filters.location) params.append('location', filters.location);
+        if (filters.inStock) params.append('inStock', 'true');
+        if (sortBy) params.append('sortBy', sortBy);
 
-      const res = await api.get(`/api/products?${params.toString()}`);
-      setProducts(res.data.products);
+        const res = await api.get(`/api/search/products?${params.toString()}`);
+        setProducts(res.data.products);
+      } else {
+        // Use original products API for browsing
+        const params = new URLSearchParams();
+        if (filters.category) params.append('category', filters.category);
+        if (filters.minPrice) params.append('minPrice', filters.minPrice);
+        if (filters.maxPrice) params.append('maxPrice', filters.maxPrice);
+        if (filters.inStock) params.append('inStock', 'true');
+        if (sortBy) params.append('sort', sortBy || '-createdAt');
+
+        const res = await api.get(`/api/products?${params.toString()}`);
+        setProducts(res.data.products);
+      }
     } catch (err) {
-      setError('Failed to load products. Please try again later.');
+      setError(t('errors.generic'));
       console.error('Error fetching products:', err);
     } finally {
       setLoading(false);
@@ -63,127 +70,102 @@ function Products() {
     setSearchTerm(term);
   };
 
+  const handleFilterChange = (newFilters) => {
+    setFilters(newFilters);
+  };
+
   const handleClearFilters = () => {
     setSearchTerm('');
-    setSelectedCategory('');
-    setMinPrice('');
-    setMaxPrice('');
-    setInStockOnly(false);
-    setSortBy('-createdAt');
+    setFilters({
+      category: '',
+      minPrice: '',
+      maxPrice: '',
+      location: '',
+      inStock: false,
+    });
+    setSortBy('');
   };
 
   const hasActiveFilters =
     searchTerm ||
-    selectedCategory ||
-    minPrice ||
-    maxPrice ||
-    inStockOnly ||
-    sortBy !== '-createdAt';
-
-  if (loading && products.length === 0) {
-    return <Spinner />;
-  }
+    filters.category ||
+    filters.minPrice ||
+    filters.maxPrice ||
+    filters.location ||
+    filters.inStock ||
+    sortBy;
 
   return (
     <div>
       <div style={styles.header}>
-        <h1 style={styles.title}>Fresh Local Products</h1>
+        <h1 style={styles.title}>{t('products.title')}</h1>
         <p style={styles.subtitle}>
-          Browse products from Croatian family farms
+          {t('products.subtitle')}
         </p>
       </div>
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
-      {/* Search and Filters */}
+      {/* Search */}
       <div style={styles.filterSection}>
         <SearchBar
           onSearch={handleSearch}
-          placeholder="Search products by name or description..."
+          placeholder={t('products.search')}
         />
+      </div>
 
-        <div style={styles.filters}>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            style={styles.select}
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat.name} value={cat.name}>
-                {cat.name.charAt(0).toUpperCase() + cat.name.slice(1)} ({cat.count})
-              </option>
-            ))}
-          </select>
+      {/* Advanced Filters */}
+      <AdvancedFilters
+        onFilterChange={handleFilterChange}
+        currentFilters={filters}
+      />
 
-          <input
-            type="number"
-            placeholder="Min Price (€)"
-            value={minPrice}
-            onChange={(e) => setMinPrice(e.target.value)}
-            style={styles.priceInput}
-            min="0"
-            step="0.5"
-          />
+      {/* Sort Options */}
+      <div style={styles.sortSection}>
+        <label style={styles.sortLabel}>{t('reviews.sortBy')}:</label>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          style={styles.select}
+        >
+          <option value="">{t('products.relevance')}</option>
+          <option value="price">{t('products.priceLowToHigh')}</option>
+          <option value="-price">{t('products.priceHighToLow')}</option>
+          <option value="name">{t('products.nameAZ')}</option>
+          <option value="-name">{t('products.nameZA')}</option>
+          <option value="-createdAt">{t('products.newestFirst')}</option>
+        </select>
 
-          <input
-            type="number"
-            placeholder="Max Price (€)"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-            style={styles.priceInput}
-            min="0"
-            step="0.5"
-          />
-
-          <label style={styles.checkbox}>
-            <input
-              type="checkbox"
-              checked={inStockOnly}
-              onChange={(e) => setInStockOnly(e.target.checked)}
-            />
-            <span style={styles.checkboxLabel}>In Stock Only</span>
-          </label>
-
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            style={styles.select}
-          >
-            <option value="-createdAt">Newest First</option>
-            <option value="createdAt">Oldest First</option>
-            <option value="price">Price: Low to High</option>
-            <option value="-price">Price: High to Low</option>
-            <option value="name">Name (A-Z)</option>
-            <option value="-name">Name (Z-A)</option>
-          </select>
-
-          {hasActiveFilters && (
-            <button onClick={handleClearFilters} style={styles.clearButton}>
-              Clear Filters
-            </button>
-          )}
-        </div>
+        {hasActiveFilters && (
+          <button onClick={handleClearFilters} style={styles.clearButton}>
+            {t('products.reset')}
+          </button>
+        )}
       </div>
 
       {/* Results */}
-      {loading ? (
-        <Spinner />
+      {loading && products.length === 0 ? (
+        <SkeletonGrid count={6} />
       ) : products.length === 0 ? (
-        <div style={styles.empty}>
-          <p style={styles.emptyText}>No products found.</p>
-          {hasActiveFilters ? (
-            <p style={styles.emptySubtext}>Try adjusting your filters</p>
-          ) : (
-            <p style={styles.emptySubtext}>Check back soon for new products!</p>
-          )}
-        </div>
+        <EmptyState
+          icon="🔍"
+          title={hasActiveFilters ? t('products.noProducts') : t('products.noProductsAvailable')}
+          message={
+            hasActiveFilters
+              ? t('products.tryDifferent')
+              : t('products.checkBackSoon')
+          }
+          actionLabel={hasActiveFilters ? t('products.reset') : null}
+          onAction={hasActiveFilters ? handleClearFilters : null}
+        />
       ) : (
         <>
           <div style={styles.stats}>
             <p>
-              Showing {products.length} product{products.length !== 1 ? 's' : ''}
-              {searchTerm && ` for "${searchTerm}"`}
+              {products.length === 1
+                ? t('products.showing', { count: products.length })
+                : t('products.showing_plural', { count: products.length })}
+              {searchTerm && ` ${t('products.for')} "${searchTerm}"`}
             </p>
           </div>
 
@@ -218,6 +200,18 @@ const styles = {
     flexDirection: 'column',
     gap: '1rem',
     alignItems: 'center',
+  },
+  sortSection: {
+    display: 'flex',
+    gap: '1rem',
+    alignItems: 'center',
+    marginBottom: '2rem',
+    justifyContent: 'flex-end',
+  },
+  sortLabel: {
+    fontSize: '1rem',
+    fontWeight: '600',
+    color: '#333',
   },
   filters: {
     display: 'flex',

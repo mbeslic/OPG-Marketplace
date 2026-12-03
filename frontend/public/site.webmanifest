@@ -1,0 +1,20 @@
+{
+  "name": "OPG Tržnica",
+  "short_name": "OPG Tržnica",
+  "description": "Svježi lokalni proizvodi s hrvatskih OPG-ova",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2d5016",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["food", "shopping", "business"],
+  "lang": "hr",
+  "dir": "ltr"
+}

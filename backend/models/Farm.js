@@ -86,8 +86,14 @@ farmSchema.virtual('productCount', {
   count: true,
 });
 
-// Create indexes
+// Create indexes for query optimization
 farmSchema.index({ owner: 1 });
 farmSchema.index({ 'location.city': 1 });
+farmSchema.index({ 'location.county': 1 });
+farmSchema.index({ name: 'text', description: 'text' }); // For text search
+farmSchema.index({ isActive: 1, createdAt: -1 }); // For listing active farms
+farmSchema.index({ isActive: 1, 'location.city': 1 }); // For city filtering
+farmSchema.index({ isActive: 1, 'location.county': 1 }); // For county filtering
+farmSchema.index({ owner: 1, isActive: 1 }); // For owner's farms lookup
 
 module.exports = mongoose.model('Farm', farmSchema);

@@ -1,11 +1,21 @@
 import Navbar from './Navbar';
 import Footer from './Footer';
+import SkipToMainContent from '../common/SkipToMainContent';
 
 function Layout({ children }) {
   return (
     <div style={styles.app}>
+      <SkipToMainContent />
       <Navbar />
-      <main style={styles.main}>{children}</main>
+      <main
+        id="main-content"
+        role="main"
+        aria-label="Main content"
+        style={styles.main}
+        tabIndex="-1"
+      >
+        {children}
+      </main>
       <Footer />
     </div>
   );

@@ -74,15 +74,39 @@ const productSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    averageRating: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+    reviewCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    ratingDistribution: {
+      type: Map,
+      of: Number,
+      default: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    },
   },
   {
     timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
 );
 
-// Create indexes
+// Create indexes for query optimization
 productSchema.index({ farm: 1 });
 productSchema.index({ category: 1 });
 productSchema.index({ name: 'text', description: 'text' }); // For text search
+productSchema.index({ isActive: 1, createdAt: -1 }); // For filtering active products sorted by date
+productSchema.index({ isActive: 1, category: 1 }); // For category filtering
+productSchema.index({ isActive: 1, farm: 1 }); // For farm products lookup
+productSchema.index({ isActive: 1, stock: 1 }); // For stock filtering
+productSchema.index({ isActive: 1, price: 1 }); // For price range queries
+productSchema.index({ farm: 1, isActive: 1, createdAt: -1 }); // Compound for farm product listing
 
 module.exports = mongoose.model('Product', productSchema);

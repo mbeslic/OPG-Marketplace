@@ -1,13 +1,17 @@
+import { useTranslation } from 'react-i18next';
+
 function Footer() {
+  const { t } = useTranslation();
+
   return (
     <footer style={styles.footer}>
       <div style={styles.container}>
-        <p>&copy; 2024 OPG Marketplace. Connecting Croatian Farms with Customers.</p>
+        <p>{t('footer.copyright')}</p>
         <div style={styles.links}>
-          <a href="/about" style={styles.link}>About</a>
-          <a href="/contact" style={styles.link}>Contact</a>
-          <a href="/terms" style={styles.link}>Terms</a>
-          <a href="/privacy" style={styles.link}>Privacy</a>
+          <a href="/about" style={styles.link}>{t('footer.about')}</a>
+          <a href="/contact" style={styles.link}>{t('footer.contact')}</a>
+          <a href="/terms" style={styles.link}>{t('footer.terms')}</a>
+          <a href="/privacy" style={styles.link}>{t('footer.privacy')}</a>
         </div>
       </div>
     </footer>
@@ -16,7 +20,7 @@ function Footer() {
 
 const styles = {
   footer: {
-    backgroundColor: '#1b3a0f',
+    backgroundColor: '#388e3c',
     color: 'white',
     padding: '2rem 0',
     marginTop: '4rem',
@@ -34,8 +38,9 @@ const styles = {
     marginTop: '1rem',
   },
   link: {
-    color: '#c8e6c9',
+    color: '#a5d6a7',
     textDecoration: 'none',
+    transition: 'color 0.2s ease',
   },
 };
 

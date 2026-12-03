@@ -44,7 +44,7 @@ const userSchema = new mongoose.Schema(
     },
     profileImage: {
       type: String,
-      default: 'default-avatar.jpg',
+      default: 'default-avatar.jpg',                            
     },
     isActive: {
       type: Boolean,

@@ -3,13 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import Alert from '../../components/common/Alert';
 import Spinner from '../../components/common/Spinner';
+import ImageUpload from '../../components/common/ImageUpload';
 
 function AddProduct() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [farm, setFarm] = useState(null);
+  const [createdProductId, setCreatedProductId] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -147,13 +150,51 @@ function AddProduct() {
         },
       };
 
-      await api.post('/api/products', productData);
-      navigate('/my-farm');
+      const res = await api.post('/api/products', productData);
+
+      if (res.data.success && res.data.product) {
+        setCreatedProductId(res.data.product._id);
+        // Don't navigate yet - let user upload images first
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create product');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleImageUpload = async (files) => {
+    if (!createdProductId) {
+      setError('Please create the product first before uploading images');
+      return;
+    }
+
+    setUploading(true);
+    setError('');
+
+    try {
+      const formData = new FormData();
+      files.forEach((file) => {
+        formData.append('productImages', file);
+      });
+
+      await api.post(`/api/upload/product/${createdProductId}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      // Images uploaded successfully
+      alert('Images uploaded successfully!');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to upload images');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFinish = () => {
+    navigate('/my-products');
   };
 
   if (loading) {
@@ -330,18 +371,46 @@ function AddProduct() {
         </div>
 
         <div style={styles.actions}>
-          <button type="submit" style={styles.submitButton} disabled={saving}>
-            {saving ? 'Adding Product...' : 'Add Product'}
+          <button type="submit" style={styles.submitButton} disabled={saving || createdProductId}>
+            {saving ? 'Adding Product...' : createdProductId ? 'Product Created ✓' : 'Add Product'}
           </button>
           <button
             type="button"
             onClick={() => navigate('/my-farm')}
             style={styles.cancelButton}
+            disabled={saving}
           >
             Cancel
           </button>
         </div>
       </form>
+
+      {/* Image Upload Section - Show after product is created */}
+      {createdProductId && (
+        <div style={styles.imageSection}>
+          <h2 style={styles.imageSectionTitle}>Upload Product Images (Optional)</h2>
+          <p style={styles.imageSectionSubtitle}>
+            Add up to 5 images to showcase your product
+          </p>
+          <ImageUpload
+            label="Product Images"
+            multiple={true}
+            maxFiles={5}
+            onUpload={handleImageUpload}
+            loading={uploading}
+            showPreview={true}
+          />
+          <div style={styles.finishActions}>
+            <button
+              onClick={handleFinish}
+              style={styles.finishButton}
+              disabled={uploading}
+            >
+              {uploading ? 'Uploading...' : 'Finish & View Products'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -463,6 +532,38 @@ const styles = {
   cancelButton: {
     backgroundColor: '#f5f5f5',
     color: '#666',
+    border: 'none',
+    padding: '1rem 2rem',
+    borderRadius: '8px',
+    fontSize: '1.1rem',
+    fontWeight: '600',
+    cursor: 'pointer',
+  },
+  imageSection: {
+    marginTop: '3rem',
+    padding: '2rem',
+    backgroundColor: '#f9f9f9',
+    borderRadius: '12px',
+    border: '2px solid #e8f5e9',
+  },
+  imageSectionTitle: {
+    fontSize: '1.5rem',
+    color: '#2d5016',
+    marginBottom: '0.5rem',
+  },
+  imageSectionSubtitle: {
+    fontSize: '1rem',
+    color: '#666',
+    marginBottom: '1.5rem',
+  },
+  finishActions: {
+    marginTop: '2rem',
+    display: 'flex',
+    justifyContent: 'center',
+  },
+  finishButton: {
+    backgroundColor: '#4caf50',
+    color: 'white',
     border: 'none',
     padding: '1rem 2rem',
     borderRadius: '8px',

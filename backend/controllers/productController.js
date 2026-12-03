@@ -50,9 +50,11 @@ exports.getAllProducts = async (req, res) => {
       query.stock = { $gt: 0 };
     }
 
-    // Execute query
+    // Execute query with lean for better performance
     let result = Product.find(query)
-      .populate('farm', 'name location.city contact.phone');
+      .populate('farm', 'name location.city contact.phone')
+      .select('name description price category unit stock images seasonal createdAt farm')
+      .lean();
 
     // Sort
     if (req.query.sort) {
@@ -161,8 +163,8 @@ exports.createProduct = async (req, res) => {
       });
     }
 
-    // Check if farm exists
-    const farmExists = await Farm.findById(farm);
+    // Check if farm exists - use lean for read-only query
+    const farmExists = await Farm.findById(farm).select('owner').lean();
     if (!farmExists) {
       return res.status(404).json({ message: 'Farm not found' });
     }
@@ -274,7 +276,10 @@ exports.getProductsByFarm = async (req, res) => {
     const products = await Product.find({
       farm: req.params.farmId,
       isActive: true,
-    }).sort('-createdAt');
+    })
+      .select('name description price category unit stock images seasonal createdAt')
+      .sort('-createdAt')
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -292,14 +297,15 @@ exports.getProductsByFarm = async (req, res) => {
 // @access  Private (Farmer)
 exports.getMyProducts = async (req, res) => {
   try {
-    // Find user's farm(s)
-    const farms = await Farm.find({ owner: req.user.id });
+    // Find user's farm(s) - use lean and select only _id
+    const farms = await Farm.find({ owner: req.user.id }).select('_id').lean();
     const farmIds = farms.map((farm) => farm._id);
 
     // Get all products from user's farms
     const products = await Product.find({ farm: { $in: farmIds } })
       .populate('farm', 'name')
-      .sort('-createdAt');
+      .sort('-createdAt')
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -317,41 +323,18 @@ exports.getMyProducts = async (req, res) => {
 // @access  Public
 exports.getCategories = async (req, res) => {
   try {
-    const categories = [
-      'vegetables',
-      'fruits',
-      'dairy',
-      'meat',
-      'eggs',
-      'honey',
-      'preserves',
-      'bakery',
-      'beverages',
-      'herbs',
-      'other',
-    ];
-
-    // Get count of products in each category
-    const categoriesWithCount = await Promise.all(
-      categories.map(async (category) => {
-        const count = await Product.countDocuments({
-          category,
-          isActive: true,
-        });
-        return {
-          name: category,
-          count,
-        };
-      })
-    );
-
-    // Filter out categories with 0 products
-    const activeCategories = categoriesWithCount.filter((cat) => cat.count > 0);
+    // Use aggregation to get counts in a single query (much faster than N queries)
+    const categoriesWithCount = await Product.aggregate([
+      { $match: { isActive: true } },
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+      { $project: { name: '$_id', count: 1, _id: 0 } },
+      { $sort: { name: 1 } }
+    ]);
 
     res.status(200).json({
       success: true,
-      count: activeCategories.length,
-      categories: activeCategories,
+      count: categoriesWithCount.length,
+      categories: categoriesWithCount,
     });
   } catch (error) {
     console.error(error);
@@ -396,12 +379,14 @@ exports.getProductStats = async (req, res) => {
     // Most expensive product
     const mostExpensive = await Product.findOne({ isActive: true })
       .sort('-price')
-      .select('name price category');
+      .select('name price category')
+      .lean();
 
     // Cheapest product
     const cheapest = await Product.findOne({ isActive: true })
       .sort('price')
-      .select('name price category');
+      .select('name price category')
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -435,14 +420,15 @@ exports.getLowStockProducts = async (req, res) => {
 
     // If user is farmer (not admin), only show their products
     if (req.user.role === 'farmer') {
-      const farms = await Farm.find({ owner: req.user.id });
+      const farms = await Farm.find({ owner: req.user.id }).select('_id').lean();
       const farmIds = farms.map((farm) => farm._id);
       query.farm = { $in: farmIds };
     }
 
     const products = await Product.find(query)
       .populate('farm', 'name')
-      .sort('stock');
+      .sort('stock')
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -468,14 +454,15 @@ exports.getOutOfStockProducts = async (req, res) => {
 
     // If user is farmer, only show their products
     if (req.user.role === 'farmer') {
-      const farms = await Farm.find({ owner: req.user.id });
+      const farms = await Farm.find({ owner: req.user.id }).select('_id').lean();
       const farmIds = farms.map((farm) => farm._id);
       query.farm = { $in: farmIds };
     }
 
     const products = await Product.find(query)
       .populate('farm', 'name')
-      .sort('-updatedAt');
+      .sort('-updatedAt')
+      .lean();
 
     res.status(200).json({
       success: true,
